@@ -379,7 +379,7 @@ body { font-size: 15px; }
 .subject-manager { padding-bottom: 8px; }
 .manager-heading { padding: 0 17px; }
 .semester-selector { border-bottom: 1px solid var(--line); display: flex; gap: 5px; margin-top: 15px; padding: 0 17px 9px; }
-.semester-selector button { background: transparent; border: 1px solid transparent; border-radius: px; color: var(--muted); cursor: pointer; font-size: 9px; padding: 6px 11px; transition: background .15s, color .15s; }
+.semester-selector button { background: transparent; border: 1px solid transparent; border-radius: 7px; color: var(--muted); cursor: pointer; font-size: 15px; min-height: 44px; min-width: 56px; padding: 8px 14px; transition: background .15s, color .15s; }
 .semester-selector button:hover { background: var(--surface-2); color: var(--text); }
 .semester-selector button.selected { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font-weight: 600; }
 .managed-subject { border-bottom: 1px solid var(--line); }
@@ -786,3 +786,40 @@ body { font-size: 16px; }
 .main-metric.good { border-color: color-mix(in srgb, var(--good) 35%, var(--line)); }
 .main-metric.mid { border-color: color-mix(in srgb, var(--mid) 35%, var(--line)); }
 .main-metric.low { border-color: color-mix(in srgb, var(--low) 35%, var(--line)); }
+.main-metric.very-low { background: var(--very-low-bg); border-color: var(--very-low-bg); color: var(--very-low); }
+.main-metric.very-low .metric-value { color: var(--very-low); }
+
+/* Compact, readable controls and grade colors across all three themes. */
+:root, :root[data-theme='light'] { --very-low: #fff; --very-low-bg: #22252b; }
+:root[data-theme='dark'] { --very-low: #fff; --very-low-bg: #090a0d; }
+:root[data-theme='sepia'] { --very-low: #fff; --very-low-bg: #514a40; }
+.score-pill.very-low { background: var(--very-low-bg); color: var(--very-low); }
+.semester-selector button { border-radius: 7px; font-size: 15px; min-height: 44px; min-width: 56px; padding: 8px 14px; }
+.subject-tools { align-items: center; display: flex; gap: 10px; }
+.sort-field { align-items: center; color: var(--muted); display: inline-flex; font-size: 12px; gap: 7px; }
+.sort-field select { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; color: var(--text); font-size: 13px; min-height: 40px; padding: 6px 9px; }
+.managed-average { border-radius: 7px; font-size: 16px; min-width: 68px; padding: 5px 8px; }
+.managed-average small { font-size: 11px; }
+.managed-average.good, .subject-summary > div > strong.good { background: color-mix(in srgb, var(--good-bg) 80%, var(--surface)); color: var(--good); }
+.managed-average.mid, .subject-summary > div > strong.mid { background: color-mix(in srgb, var(--mid-bg) 80%, var(--surface)); color: var(--mid); }
+.managed-average.low, .subject-summary > div > strong.low { background: color-mix(in srgb, var(--low-bg) 80%, var(--surface)); color: var(--low); }
+.managed-average.very-low, .subject-summary > div > strong.very-low { background: var(--very-low-bg); color: var(--very-low); }
+.subject-summary > div > strong { border-radius: 7px; font-size: 21px; padding: 7px 10px; width: fit-content; }
+.subject-summary > div > strong small { font-size: 12px; }
+.performance-table { min-width: 770px; }
+.performance-table th { font-size: 12px; letter-spacing: .25px; padding: 10px 8px; }
+.performance-table td { font-size: 14px; padding: 10px 8px; }
+.performance-table td:last-child .text-button { font-size: 13px; }
+.firebase-account-panel > p { font-size: 15px; line-height: 1.55; }
+.firebase-account-panel .storage-status { font-size: 14px; }
+.firebase-account-panel .firebase-hint, .firebase-account-panel .migration-notice > p { font-size: 13px; }
+.firebase-account-panel .migration-notice > strong { font-size: 15px; }
+.firebase-account-panel .button, .firebase-account-panel .reset-button { font-size: 14px; min-height: 42px; }
+@media (max-width: 700px) {
+  .manager-heading { align-items: stretch; flex-direction: column; gap: 10px; }
+  .subject-tools { align-items: stretch; flex-direction: column; }
+  .subject-tools .search-field, .sort-field, .sort-field select { width: 100%; }
+  .sort-field span { flex: 0 0 auto; }
+  .semester-selector { gap: 8px; overflow-x: auto; padding-left: 12px; padding-right: 12px; }
+  .semester-selector button { flex: 0 0 auto; }
+}

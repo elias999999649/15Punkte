@@ -29,6 +29,7 @@ export type Performance = {
   subjectId: string;
   semester: Semester;
   points: number;
+  displayGrade?: string;
   kind: GradeKind;
   area: GradeArea;
   date: string;
@@ -116,6 +117,35 @@ export const emptyGradebook = (): GradebookData => ({
 export const semesterLabel = (semester: Semester) => `H${semester}`;
 export const formatPoints = (value: number | null, digits = 1) =>
   value === null ? "–" : value.toFixed(digits).replace(".", ",");
+
+export function parseGradeEntry(value: string): { points: number; displayGrade?: string } | null {
+  const normalized = value.trim().replace(/[−–—]/g, "-").replace(/,/g, ".");
+  if (!normalized) return null;
+  const points = Number(normalized);
+  if (Number.isFinite(points) && points >= 0 && points <= 15) return { points };
+
+  const single = normalized.match(/^([1-6])([+-])?$/);
+  const range = normalized.match(/^([1-5])-([2-6])$/);
+  if (!single && !range) return null;
+  const markPoints: Record<string, number> = {
+    "1+": 15, "1": 14, "1-": 13,
+    "2+": 12, "2": 11, "2-": 10,
+    "3+": 9, "3": 8, "3-": 7,
+    "4+": 6, "4": 5, "4-": 4,
+    "5+": 3, "5": 2, "5-": 1,
+    "6": 0,
+  };
+  let converted: number;
+  if (single) {
+    converted = markPoints[`${single[1]}${single[2] ?? ""}`];
+  } else {
+    const lower = Number(range![1]);
+    const upper = Number(range![2]);
+    if (upper <= lower) return null;
+    converted = (markPoints[String(lower)] + markPoints[String(upper)]) / 2;
+  }
+  return { points: converted, displayGrade: normalized.replace(/-/g, "−") };
+}
 export const newId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
@@ -262,7 +292,8 @@ export function validateGradebookDocument(value: unknown): { ok: true; document:
   }
   const performanceIds = new Set<string>();
   for (const item of document.data.performances) {
-    if (!item || typeof item.id !== "string" || !item.id || performanceIds.has(item.id) || !subjectIds.has(item.subjectId) || ![1, 2, 3, 4].includes(item.semester) || !Number.isFinite(item.points) || item.points < 0 || item.points > 15 || !(GRADE_KINDS.includes(item.kind) || customGradeKinds.includes(item.kind)) || !["written", "oral", "practical"].includes(item.area) || !Number.isFinite(item.weight) || item.weight < 0 || typeof item.title !== "string" || typeof item.date !== "string") return { ok: false, error: "Mindestens eine Leistung enthält ungültige Angaben (Fach, Halbjahr, Punkte oder Gewichtung)." };
+    const parsedDisplayGrade = typeof item?.displayGrade === "string" ? parseGradeEntry(item.displayGrade) : null;
+    if (!item || typeof item.id !== "string" || !item.id || performanceIds.has(item.id) || !subjectIds.has(item.subjectId) || ![1, 2, 3, 4].includes(item.semester) || !Number.isFinite(item.points) || item.points < 0 || item.points > 15 || (item.displayGrade !== undefined && (!parsedDisplayGrade?.displayGrade || parsedDisplayGrade.displayGrade !== item.displayGrade || Math.abs(parsedDisplayGrade.points - item.points) > 0.000001)) || !(GRADE_KINDS.includes(item.kind) || customGradeKinds.includes(item.kind)) || !["written", "oral", "practical"].includes(item.area) || !Number.isFinite(item.weight) || item.weight < 0 || typeof item.title !== "string" || typeof item.date !== "string") return { ok: false, error: "Mindestens eine Leistung enthält ungültige Angaben (Fach, Halbjahr, Punkte oder Gewichtung)." };
     if (document.data.subjects.find((subject) => subject.id === item.subjectId)!.settings[item.semester].mode === "manual") return { ok: false, error: "Die Datei enthält zugleich einen manuellen Schnitt und Einzelnoten für dasselbe Fach/Halbjahr." };
     performanceIds.add(item.id);
   }
