@@ -44,6 +44,19 @@ test("Abiturjahr und Bundesland sind wählbar; alte Backups bleiben kompatibel",
   assert.equal(validateGradebookDocument(document).ok, false);
 });
 
+test("Fächersortierung bleibt in Account-/Backup-Einstellungen gespeichert", () => {
+  const document = createDocument(emptyGradebook(), [], defaultPreferences());
+  document.preferences.subjectSort = "average-asc";
+  const saved = validateGradebookDocument(document);
+  assert.equal(saved.ok, true);
+  if (saved.ok) assert.equal(saved.document.preferences.subjectSort, "average-asc");
+
+  delete document.preferences.subjectSort;
+  const legacy = validateGradebookDocument(document);
+  assert.equal(legacy.ok, true);
+  if (legacy.ok) assert.equal(legacy.document.preferences.subjectSort, "course");
+});
+
 test("für alle 16 Bundesländer ist eine offizielle Quellseite hinterlegt", () => {
   assert.equal(STATE_RULE_SOURCES.length, 16);
   assert.deepEqual(STATE_RULE_SOURCES.map((source) => source.state).sort(), [...STATES].sort());
