@@ -60,7 +60,25 @@ export type SubjectResult = {
   performances: Performance[];
 };
 
-export const STATES = ["Baden-Württemberg"] as const;
+export const STATES = [
+  "Baden-Württemberg",
+  "Bayern",
+  "Berlin",
+  "Brandenburg",
+  "Bremen",
+  "Hamburg",
+  "Hessen",
+  "Mecklenburg-Vorpommern",
+  "Niedersachsen",
+  "Nordrhein-Westfalen",
+  "Rheinland-Pfalz",
+  "Saarland",
+  "Sachsen",
+  "Sachsen-Anhalt",
+  "Schleswig-Holstein",
+  "Thüringen",
+] as const;
+export const ABITUR_YEARS = [2027, 2028, 2029, 2030, 2031, 2032] as const;
 export const GRADE_KINDS: GradeKind[] = [
   "Klausur",
   "Mündliche Note",
@@ -266,10 +284,10 @@ export function calculateOverall(data: GradebookData) {
 
 export const GRADEBOOK_SCHEMA_VERSION = 2 as const;
 export type UserGoal = { id: string; kind: "subject" | "overall" | "abi"; subjectId?: string; title: string; target: number; createdAt: string };
-export type AppPreferences = { state: string; schoolType: string; schoolYear: string; currentSemester: Semester; theme: "light" | "dark" | "sepia"; customGradeKinds?: string[] };
+export type AppPreferences = { state: string; schoolType: string; schoolYear: string; abiturYear: number; currentSemester: Semester; theme: "light" | "dark" | "sepia"; customGradeKinds?: string[] };
 export type GradebookDocument = { app: "15punkte"; schemaVersion: typeof GRADEBOOK_SCHEMA_VERSION; exportedAt?: string; data: GradebookData; goals: UserGoal[]; preferences: AppPreferences };
 
-export const defaultPreferences = (): AppPreferences => ({ state: "Baden-Württemberg", schoolType: "Allgemeinbildendes Gymnasium", schoolYear: "2025/26", currentSemester: 1, theme: "light", customGradeKinds: [] });
+export const defaultPreferences = (): AppPreferences => ({ state: "Baden-Württemberg", schoolType: "Allgemeinbildendes Gymnasium", schoolYear: "2025/26", abiturYear: 2028, currentSemester: 1, theme: "light", customGradeKinds: [] });
 export const emptyGoals = (): UserGoal[] => [];
 export function createDocument(data: GradebookData, goals: UserGoal[], preferences: AppPreferences): GradebookDocument { return { app: "15punkte", schemaVersion: GRADEBOOK_SCHEMA_VERSION, data, goals, preferences: { ...preferences, customGradeKinds: preferences.customGradeKinds ?? [] } }; }
 
@@ -299,8 +317,9 @@ export function validateGradebookDocument(value: unknown): { ok: true; document:
   }
   for (const goal of document.goals) if (!goal || typeof goal.id !== "string" || !["subject", "overall", "abi"].includes(goal.kind) || !Number.isFinite(goal.target) || goal.target < 0 || goal.target > 15 || (goal.kind === "subject" && !subjectIds.has(goal.subjectId ?? ""))) return { ok: false, error: "Mindestens ein Zielwert ist ungültig oder verweist auf ein unbekanntes Fach." };
   const prefs = document.preferences;
-  if (!["Baden-Württemberg"].includes(prefs.state) || prefs.schoolType !== "Allgemeinbildendes Gymnasium" || typeof prefs.schoolYear !== "string" || ![1,2,3,4].includes(prefs.currentSemester) || !["light","dark","sepia"].includes(prefs.theme)) return { ok: false, error: "Einstellungen enthalten nicht unterstützte Werte." };
-  return { ok: true, document: { ...document, preferences: { ...document.preferences, customGradeKinds } } };
+  const abiturYear = prefs.abiturYear ?? 2028;
+  if (!(STATES as readonly string[]).includes(prefs.state) || prefs.schoolType !== "Allgemeinbildendes Gymnasium" || typeof prefs.schoolYear !== "string" || !ABITUR_YEARS.includes(abiturYear as (typeof ABITUR_YEARS)[number]) || ![1,2,3,4].includes(prefs.currentSemester) || !["light","dark","sepia"].includes(prefs.theme)) return { ok: false, error: "Einstellungen enthalten nicht unterstützte Werte." };
+  return { ok: true, document: { ...document, preferences: { ...document.preferences, abiturYear, customGradeKinds } } };
 }
 
 export function exportGradebook(document: GradebookDocument): string { return JSON.stringify({ ...document, exportedAt: new Date().toISOString() }, null, 2); }

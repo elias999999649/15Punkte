@@ -47,6 +47,8 @@ import {
   loadGradebook,
   newId,
   SEMESTERS,
+  STATES,
+  ABITUR_YEARS,
   semesterLabel,
   type GradebookData,
   type Performance,
@@ -54,6 +56,7 @@ import {
   type Semester,
   GRADE_KINDS,
 } from "../lib/gradebook";
+import { getStateRuleSource } from "../lib/states";
 import {
   BW_ABITUR_2028_RULES,
   simulateAbitur,
@@ -669,7 +672,7 @@ export default function App() {
         <button
           className="school-switch"
           onClick={() =>
-            notify("Dein Schulprofil: Gymnasium · Baden-Württemberg")
+            notify(`Dein Schulprofil: Gymnasium · ${preferences.state}`)
           }
         >
           <span className="school-avatar">
@@ -677,7 +680,7 @@ export default function App() {
           </span>
           <span className="school-copy">
             <strong>Gymnasium</strong>
-            <small>Baden-Württemberg</small>
+            <small>{preferences.state}</small>
           </span>
           <ChevronDown size={15} className="muted-icon" />
         </button>
@@ -733,10 +736,10 @@ export default function App() {
           </div>
           <div className="topbar-actions">
             <span className="school-year">
-              Kursstufe 1 <i /> 2026 / 27
+              Abitur <i /> {preferences.abiturYear}
             </span>
             <span className="topbar-divider" />
-            <button className="icon-button" aria-label="Regelwerk Baden-Württemberg öffnen" onClick={() => setSection("Regeln")}><CircleHelp size={17} /></button>
+            <button className="icon-button" aria-label={`Regelhinweise für ${preferences.state} öffnen`} onClick={() => setSection("Regeln")}><CircleHelp size={17} /></button>
             <button
               className="icon-button theme-quick"
               aria-label="Theme wechseln"
@@ -772,8 +775,8 @@ export default function App() {
           {section === "Dashboard" && <Dashboard data={gradebook} average={overall.average} onAddGrade={() => setGradeTarget({})} onOpenSubjects={() => setSection("Fächer")} onShowCalculation={() => setShowCalculation(true)} />}
           <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={(event) => void importBackup(event.target.files?.[0])} />
           {section === "Fächer" && <SubjectsPage subjects={subjects} gradebook={gradebook} semester={selectedSemester} onSemester={setSelectedSemester} onAdd={() => setShowSubject(true)} onEdit={(subject) => { setEditingSubject(subject.id); setShowSubject(true); }} onDelete={setDeleteTarget} onGrade={(subject, manual = false) => setGradeTarget({ subjectId: subject.id, semester: selectedSemester, manual })} onWeights={saveWeights} onMode={setEntryMode} onPerformanceEdit={(performance) => setGradeTarget({ performance, subjectId: performance.subjectId, semester: performance.semester })} onPerformanceDelete={deletePerformance} />}
-          {section === "Regeln" && <RulesPage />}
-          {section === "Rechner" && <OfficialCalculatorPage data={gradebook} onAddCourse={() => setShowSubject(true)} onAddGrade={() => setGradeTarget({})} />}
+          {section === "Regeln" && <RulesPage state={preferences.state} abiturYear={preferences.abiturYear} />}
+          {section === "Rechner" && <OfficialCalculatorPage data={gradebook} state={preferences.state} abiturYear={preferences.abiturYear} onAddCourse={() => setShowSubject(true)} onAddGrade={() => setGradeTarget({})} />}
           {section === "Einstellungen" && <SettingsPage theme={theme} onTheme={setTheme} preferences={preferences} onPreferences={(next) => { setPreferences(next); setSelectedSemester(next.currentSemester); setTheme(next.theme); }} onExport={downloadBackup} onImport={() => fileInput.current?.click()} onReset={() => setPendingReset(true)} saveWarning={hasUnsavedWarning} accountProps={{ user: authUser, authReady, busy: accountBusy, status: cloudStatus, error: accountError, migrationAvailable: localMigrationAvailable, cloudDataExists, onSignIn: () => void handleGoogleSignIn(), onSignOut: () => void handleGoogleSignOut(), onDeleteAccount: () => setPendingAccountDelete(true), onImportLocal: () => setPendingCloudImport(true), onKeepCurrent: keepCurrentCloudData,           onRetrySync: () => cloudReady ? setSyncAttempt((value) => value + 1) : window.location.reload() }} /> }
         </div>
       </main>
@@ -931,7 +934,15 @@ function ConfirmDelete({ subject, onCancel, onConfirm }: { subject: SchoolSubjec
 }
 
 
-function OfficialCalculatorPage({ data, onAddCourse, onAddGrade }: { data: GradebookData; onAddCourse: () => void; onAddGrade: () => void }) {
+function OfficialCalculatorPage({ data, state, abiturYear, onAddCourse, onAddGrade }: { data: GradebookData; state: string; abiturYear: number; onAddCourse: () => void; onAddGrade: () => void }) {
+  if (state !== "Baden-Württemberg" || abiturYear !== 2028) {
+    const source = getStateRuleSource(state);
+    return <><section className="page-heading"><div><div className="eyebrow"><span className="status-dot" /> {state.toLocaleUpperCase("de-DE")} · ABITUR {abiturYear}</div><h1>Abitur-<span>rechner.</span></h1><p>Regelhinweise und Berechnungsstand für deinen Jahrgang.</p></div></section><div className="model-notice"><CircleHelp size={16} /><span><strong>Für diese Auswahl ist noch keine geprüfte Berechnung hinterlegt.</strong> Die Regeln unterscheiden sich nach Bundesland und Jahrgang. 15Punkte zeigt deshalb hier keine geschätzte Punktzahl an.</span></div><section className="panel rules-list-panel"><h2>Offizielle Quelle</h2><p>Prüfe dort die für deinen Abiturjahrgang geltenden Vorgaben. Die Schule bestätigt Belegung und Zulassung.</p><div className="source-list"><a href={source.url} target="_blank" rel="noreferrer"><span><strong>{source.label}</strong><small>Offizielle Informationen für {state}</small></span><ArrowRight size={14} /></a></div></section><p className="calculator-footnote">Der Abiturjahrgang lässt sich in den Einstellungen ändern. Die Notenverwaltung funktioniert unabhängig davon weiter.</p></>;
+  }
+  return <BW2028CalculatorPage data={data} onAddCourse={onAddCourse} onAddGrade={onAddGrade} />;
+}
+
+function BW2028CalculatorPage({ data, onAddCourse, onAddGrade }: { data: GradebookData; onAddCourse: () => void; onAddGrade: () => void }) {
   const courses = useMemo(() => data.subjects.flatMap((subject) => SEMESTERS.map((semester) => {
     const result = calculateSubject(subject, data.performances, semester);
     return { subjectId: subject.id, subjectName: subject.name, semester, points: result.average === null ? null : Math.round(result.average), courseType: subject.courseType, compulsory: false, excluded: false } satisfies AbiturCourseGrade;
@@ -987,7 +998,11 @@ function OfficialCalculatorPage({ data, onAddCourse, onAddGrade }: { data: Grade
   </>;
 }
 
-function RulesPage() {
+function RulesPage({ state, abiturYear }: { state: string; abiturYear: number }) {
+  if (state !== "Baden-Württemberg" || abiturYear !== 2028) {
+    const source = getStateRuleSource(state);
+    return <><section className="page-heading"><div><div className="eyebrow"><span className="status-dot" /> REGELHINWEISE · ABITUR {abiturYear}</div><h1>{state}. <span>Mit Quelle.</span></h1><p>Die Regeln für Kursbelegung und Abitur hängen von Bundesland und Jahrgang ab.</p></div><a className="button button-quiet" href={source.url} target="_blank" rel="noreferrer">Amtliche Quelle öffnen <ArrowRight size={14} /></a></section><div className="model-notice"><CircleHelp size={16} /><span><strong>Keine geprüfte Detailübersicht für diese Auswahl.</strong> Bitte gleiche Kurswahl, Belegung und Zulassung mit der aktuellen Prüfungsordnung und deiner Schule ab.</span></div><section className="panel rules-list-panel"><h2>Quelle für {state}</h2><p>Auswahl: Abiturjahrgang {abiturYear}. Übergangsregelungen können je nach Eintrittsjahr in die Oberstufe abweichen.</p><div className="source-list"><a href={source.url} target="_blank" rel="noreferrer"><span><strong>{source.label}</strong><small>Offizielle Landesinformationen</small></span><ArrowRight size={14} /></a></div></section><p className="calculator-footnote">Bundesland und Jahrgang kannst du in den Einstellungen ändern. Eine Länderübersicht mit Links zu den offiziellen Stellen gibt es unter <a href="/bundeslaender/">Bundesländer und Abiturregeln</a>.</p></>;
+  }
   const rules = BW_ABITUR_2028_RULES;
   return <><section className="page-heading"><div><div className="eyebrow"><span className="status-dot" /> REGELWERK · ABITURJAHRGANG 2028</div><h1>Regeln. <span>Mit Quellen.</span></h1><p>Jahrgangsbezogene Orientierung für das allgemeinbildende Gymnasium in Baden-Württemberg.</p></div><a className="button button-quiet" href={rules.sources[0].url} target="_blank" rel="noreferrer">Amtlichen Leitfaden öffnen <ArrowRight size={14} /></a></section><div className="model-notice"><CircleHelp size={14} /><span><strong>Keine verbindliche Zulassungsentscheidung.</strong> Maßgeblich sind die für deinen Jahrgang geltende AGVO und die Auskunft deiner Schule.</span></div><section className="rules-summary"><div className="panel rules-intro"><span className="eyebrow small-eyebrow">PRÜFUNGSORDNUNG</span><h2>{rules.schoolType}</h2><p>{rules.examinationOrder}</p><div className="rules-meta"><span>Geltungsbezug</span><strong>Abitur 2028 · Kursstufe 2025–2028</strong></div><div className="rules-meta"><span>Regelstand geprüft</span><strong>21. November 2026 · {rules.rulesetVersion}</strong></div><p className="grade-scale">Einführungsphase: Orientierung und Kurswahl vor Eintritt in die Qualifikationsphase. Qualifikationsphase: vier Kurshalbjahre. Belegpflichten und Zulassung müssen schülerbezogen bestätigt werden.</p></div><div className="panel block-cards"><div><span>BLOCK I</span><strong>40 <small>Kurse</small></strong><p>Zwei der drei LKs doppelt; die \u00fcbrigen 32 Kurse einfach. Faktor 40/48. Max. 600 Punkte.</p></div><div><span>BLOCK II</span><strong>5 <small>Prüfungen</small></strong><p>Drei schriftliche Prüfungsfächer; fünf Prüfungsergebnisse jeweils vierfach. Max. 300 Punkte.</p></div><div><span>GESAMTQUALIFIKATION</span><strong>900 <small>Punkte</small></strong><p>Bestehensgrenzen: Block I ≥ 200, Block II ≥ 100 und Gesamt ≥ 300.</p></div></div></section><section className="panel rules-list-panel"><div className="panel-heading"><div><h2>Verifizierte Eckpunkte</h2><p>Aus dem offiziellen Leitfaden für Abitur 2028.</p></div><span className="verified-badge"><Check size={12} /> Quellen dokumentiert</span></div><ul className="rules-facts">{rules.verifiedFacts.map((fact) => <li key={fact}><Check size={14} />{fact}</li>)}</ul></section><section className="panel rules-list-panel"><div className="panel-heading"><div><h2>Offene Prüfbereiche</h2><p>Diese Punkte erfordern individuelle Laufbahn- und Schulangaben.</p></div></div><ul className="rules-facts unresolved-facts">{rules.unresolved.map((fact) => <li key={fact}><CircleHelp size={14} />{fact}</li>)}</ul></section><section className="panel rules-list-panel"><div className="panel-heading"><div><h2>Amtliche Quellen</h2><p>Prüfungsordnung und Jahrgangsleitfaden, geprüft am 21.11.2026.</p></div></div><div className="source-list">{rules.sources.map((source) => <a href={source.url} target="_blank" rel="noreferrer" key={source.url}><span><strong>{source.label}</strong><small>{source.note}</small></span><ArrowRight size={14} /></a>)}</div></section></>;
 }
@@ -1061,9 +1076,9 @@ function SettingsPage({
           <label className="setting-control">
             Bundesland
             <select value={preferences.state} onChange={(event) => update({ state: event.target.value })}>
-              <option>Baden-Württemberg</option>
+              {STATES.map((state) => <option key={state} value={state}>{state}</option>)}
             </select>
-            <small>Weitere Bundesländer werden hinzugefügt, sobald ihre Regeln geprüft sind.</small>
+            <small>Die Auswahl steuert die angezeigten Regelhinweise und den Rechner.</small>
           </label>
           <label className="setting-control">
             Schulart
@@ -1075,6 +1090,12 @@ function SettingsPage({
             <label className="setting-control">
               Schuljahr
               <input value={preferences.schoolYear} onChange={(event) => update({ schoolYear: event.target.value })} placeholder="2025/26" />
+            </label>
+            <label className="setting-control">
+              Abiturjahrgang
+              <select value={preferences.abiturYear} onChange={(event) => update({ abiturYear: Number(event.target.value) })}>
+                {ABITUR_YEARS.map((year) => <option key={year} value={year}>{year}</option>)}
+              </select>
             </label>
             <label className="setting-control">
               Aktuelles Halbjahr

@@ -13,6 +13,15 @@ interface Props {
 }
 
 const { title, description, canonical, eyebrow, heading, intro, appHref, cta } = Astro.props;
+const webPageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: title,
+  description,
+  url: canonical,
+  inLanguage: 'de-DE',
+  isPartOf: { '@type': 'WebSite', name: '15Punkte', url: 'https://15pkt.pages.dev/' },
+};
 ---
 <!doctype html>
 <html lang="de">
@@ -27,11 +36,14 @@ const { title, description, canonical, eyebrow, heading, intro, appHref, cta } =
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://15pkt.pages.dev/faviconandlogo.jpg" />
+    <meta property="og:image:alt" content="15Punkte Notenverwaltung" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <link rel="icon" type="image/jpeg" href="/faviconandlogo.jpg" />
     <meta name="theme-color" content="#f7f8fa" />
+    <script type="application/ld+json" set:html={JSON.stringify(webPageSchema).replace(/</g, '\\u003c')} />
     <title>{title}</title>
   </head>
   <body>
@@ -48,6 +60,7 @@ const { title, description, canonical, eyebrow, heading, intro, appHref, cta } =
           <slot />
         </div>
         <a class="button button-primary seo-cta" href={appHref}>{cta}</a>
+        <a class="seo-back-link" href="/bundeslaender/">Abiturregeln der Bundesländer</a>
         <a class="seo-back-link" href="/">Zur Startseite</a>
       </article>
     </main>

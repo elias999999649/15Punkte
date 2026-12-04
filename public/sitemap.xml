@@ -16,4 +16,8 @@
     <loc>https://15pkt.pages.dev/bundesland/baden-wuerttemberg/</loc>
     <changefreq>monthly</changefreq>
   </url>
+  <url>
+    <loc>https://15pkt.pages.dev/bundeslaender/</loc>
+    <changefreq>monthly</changefreq>
+  </url>
 </urlset>

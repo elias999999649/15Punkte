@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDocument, defaultPreferences, EMPTY_SEMESTER_SETTINGS, emptyGradebook, parseGradeEntry, validateGradebookDocument } from "../src/lib/gradebook.ts";
+import { createDocument, defaultPreferences, EMPTY_SEMESTER_SETTINGS, emptyGradebook, parseGradeEntry, STATES, validateGradebookDocument } from "../src/lib/gradebook.ts";
+import { STATE_RULE_SOURCES } from "../src/lib/states/index.ts";
 
 test("Punkte, Dezimalwerte und Schulnoten werden gelesen", () => {
   assert.deepEqual(parseGradeEntry("12,5"), { points: 12.5 });
@@ -23,6 +24,31 @@ test("alte Backups ohne eigene Notenarten bleiben gültig", () => {
   const validation = validateGradebookDocument(document);
   assert.equal(validation.ok, true);
   if (validation.ok) assert.deepEqual(validation.document.preferences.customGradeKinds, []);
+});
+
+test("Abiturjahr und Bundesland sind wählbar; alte Backups bleiben kompatibel", () => {
+  const document = createDocument(emptyGradebook(), [], defaultPreferences());
+  document.preferences.state = "Nordrhein-Westfalen";
+  document.preferences.abiturYear = 2029;
+  assert.equal(validateGradebookDocument(document).ok, true);
+
+  delete document.preferences.abiturYear;
+  const legacy = validateGradebookDocument(document);
+  assert.equal(legacy.ok, true);
+  if (legacy.ok) assert.equal(legacy.document.preferences.abiturYear, 2028);
+
+  document.preferences.abiturYear = 2040;
+  assert.equal(validateGradebookDocument(document).ok, false);
+  document.preferences.abiturYear = 2028;
+  document.preferences.state = "Unbekannt";
+  assert.equal(validateGradebookDocument(document).ok, false);
+});
+
+test("für alle 16 Bundesländer ist eine offizielle Quellseite hinterlegt", () => {
+  assert.equal(STATE_RULE_SOURCES.length, 16);
+  assert.deepEqual(STATE_RULE_SOURCES.map((source) => source.state).sort(), [...STATES].sort());
+  assert.equal(new Set(STATE_RULE_SOURCES.map((source) => source.state)).size, 16);
+  assert.ok(STATE_RULE_SOURCES.every((source) => source.url.startsWith("https://")));
 });
 
 test("gespeicherte Schulnoten bleiben im Backup nachvollziehbar", () => {

@@ -1,0 +1,26 @@
+---
+import SeoLandingLayout from '../../layouts/SeoLandingLayout.astro';
+import { STATE_RULE_SOURCES } from '../../lib/states';
+---
+
+<SeoLandingLayout
+  title="Abiturregeln der 16 Bundesländer: offizielle Quellen | 15Punkte"
+  description="Finde die offiziellen Informationen zur gymnasialen Oberstufe und zum Abitur in allen 16 Bundesländern. Regeln hängen vom Land und Abiturjahrgang ab."
+  canonical="https://15pkt.pages.dev/bundeslaender/"
+  eyebrow="ABITUR · OFFIZIELLE LÄNDERQUELLEN"
+  heading="Abiturregeln nach Bundesland"
+  intro="Wähle dein Bundesland und prüfe die geltenden Vorgaben direkt bei der zuständigen Landesstelle. Belegpflichten und Übergänge können zusätzlich vom Abiturjahrgang abhängen."
+  appHref="/?bereich=Einstellungen"
+  cta="Bundesland und Jahrgang wählen"
+>
+  <h2>Offizielle Informationen der Länder</h2>
+  <p>Die Links führen zu den Kultusministerien, Landesbildungsservern oder amtlichen Regelwerken. Achte auf den Geltungsbereich für deinen Jahrgang.</p>
+  <ul class="state-source-list">
+    {STATE_RULE_SOURCES.map((source) => (
+      <li><a href={source.url} target="_blank" rel="noreferrer"><strong>{source.state}</strong><span>{source.label}</span></a></li>
+    ))}
+  </ul>
+  <h2>Was der Rechner aktuell abdeckt</h2>
+  <p>Die automatische Abitur-Modellrechnung ist derzeit für Baden-Württemberg und den Jahrgang 2028 hinterlegt. Bei anderen Auswahlen zeigt 15Punkte keine errechnete Gesamtpunktzahl an, damit unterschiedliche Landesregeln nicht vermischt werden. Die Notenverwaltung und Halbjahresschnitte kannst du unabhängig davon nutzen.</p>
+  <p class="seo-disclaimer">Eine App kann die schulische Prüfung der individuellen Belegung und Zulassung nicht ersetzen. Bei Fragen zu deinem Jahrgang ist deine Schule die richtige Anlaufstelle.</p>
+</SeoLandingLayout>
